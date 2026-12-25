@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>로컬 PDF 용량 줄이기 | 100% 메모리 내 처리</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">📄</span>
+        <div>
+          <strong>로컬 PDF 압축기</strong>
+          <small>Pure HTML · CSS · JS</small>
+        </div>
+      </div>
+
+      <div class="privacy-badge" title="업로드한 PDF는 외부 서버로 전송되지 않고 브라우저 메모리에서만 처리됩니다.">
+        <span class="dot-green" aria-hidden="true"></span>
+        100% 브라우저 메모리 처리 · 서버 전송 없음
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="intro-banner">
+      <h1>PDF 용량을 안전하게 줄여보세요</h1>
+      <p>
+        선택한 파일은 네트워크를 통해 외부로 전송되지 않으며, 사용자의 컴퓨터 메모리(<code>ArrayBuffer</code> / <code>Canvas</code> / <code>CompressionStream</code>) 내에서만 압축됩니다.
+      </p>
+    </section>
+
+    <section class="workspace-grid">
+      <!-- Left: Dropzone & Settings -->
+      <div class="panel">
+        <div
+          id="dropZone"
+          class="drop-zone"
+          tabindex="0"
+          role="button"
+          aria-label="PDF 파일 선택 또는 드래그 앤 드롭"
+        >
+          <input type="file" id="fileInput" accept="application/pdf,.pdf" multiple hidden />
+          <div class="drop-icon" aria-hidden="true">📥</div>
+          <h2>PDF 파일을 여기에 끌어다 놓으세요</h2>
+          <p>또는 클릭하여 파일 선택 (여러 파일 동시 처리 가능)</p>
+          <button type="button" id="pickFileBtn" class="btn btn-primary">PDF 파일 선택</button>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-header">
+            <h3>압축 옵션</h3>
+            <span class="hint">메모리 내 즉시 적용</span>
+          </div>
+
+          <div class="preset-group" role="radiogroup" aria-label="압축 프리셋">
+            <label class="preset-card active" data-preset="balanced">
+              <input type="radio" name="preset" value="balanced" checked />
+              <strong>균형 압축 (권장)</strong>
+              <span>페이지 최적화 · 50~75% 절감</span>
+            </label>
+            <label class="preset-card" data-preset="strong">
+              <input type="radio" name="preset" value="strong" />
+              <strong>강력 압축 (최소 용량)</strong>
+              <span>초고압축 · 최대 85% 절감</span>
+            </label>
+            <label class="preset-card" data-preset="structural">
+              <input type="radio" name="preset" value="structural" />
+              <strong>텍스트 유지 압축</strong>
+              <span>텍스트 선택 보존 · 구조 최적화</span>
+            </label>
+            <label class="preset-card" data-preset="custom">
+              <input type="radio" name="preset" value="custom" />
+              <strong>사용자 지정</strong>
+              <span>방식·해상도·화질 직접 조절</span>
+            </label>
+          </div>
+
+          <div id="customControls" class="custom-controls">
+            <div class="control-row">
+              <label for="engineModeSelect">압축 방식</label>
+              <select id="engineModeSelect">
+                <option value="raster" selected>페이지 이미지화 (JPX/벡터 포함 최대 압축)</option>
+                <option value="structural">텍스트/벡터 구조 유지 (일부 PDF는 절감폭 제한)</option>
+              </select>
+            </div>
+
+            <div class="control-row">
+              <label for="qualityRange">
+                이미지 JPEG 품질
+                <strong id="qualityValue">65%</strong>
+              </label>
+              <input type="range" id="qualityRange" min="20" max="95" step="5" value="65" />
+            </div>
+
+            <div class="control-row" id="scaleRow">
+              <label for="scaleRange">
+                페이지 렌더링 해상도 배율
+                <strong id="scaleValue">1.2x (권장)</strong>
+              </label>
+              <input type="range" id="scaleRange" min="0.6" max="2.0" step="0.1" value="1.2" />
+            </div>
+
+            <div class="control-row hidden" id="maxDimRow">
+              <label for="maxDimSelect">이미지 최대 해상도 (긴 변 기준)</label>
+              <select id="maxDimSelect">
+                <option value="0">원본 크기 유지</option>
+                <option value="2000">2000 px (고화질)</option>
+                <option value="1600" selected>1600 px (권장)</option>
+                <option value="1200">1200 px (문서용)</option>
+                <option value="1100">1100 px (강력 압축)</option>
+                <option value="900">900 px (최소 용량)</option>
+              </select>
+            </div>
+
+            <div class="checkbox-row" id="rasterCheckboxes">
+              <label>
+                <input type="checkbox" id="grayscaleCheck" />
+                흑백(Grayscale) 변환으로 용량 추가 절감
+              </label>
+            </div>
+
+            <div class="checkbox-row hidden" id="structuralCheckboxes">
+              <label>
+                <input type="checkbox" id="recompressImagesCheck" checked />
+                내부 이미지 재인코딩 (용량 감소 핵심)
+              </label>
+              <label>
+                <input type="checkbox" id="compressStreamsCheck" checked />
+                비압축 스트림 Flate 압축
+              </label>
+              <label>
+                <input type="checkbox" id="stripMetadataCheck" />
+                XMP 메타데이터 제거
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Results & Queue -->
+      <div class="panel">
+        <div class="results-header">
+          <div>
+            <h3>처리 결과</h3>
+            <p class="sub" id="summaryText">아직 업로드된 PDF가 없습니다.</p>
+          </div>
+          <div class="results-actions">
+            <button type="button" id="recompressAllBtn" class="btn btn-secondary btn-sm hidden">
+              현재 옵션으로 재압축
+            </button>
+            <button type="button" id="clearAllBtn" class="btn btn-secondary btn-sm hidden">
+              메모리 비우기
+            </button>
+          </div>
+        </div>
+
+        <div id="emptyResults" class="empty-results">
+          <div class="empty-icon">🔒</div>
+          <p><strong>외부 전송 0 bytes</strong></p>
+          <span>왼쪽에서 PDF를 선택하면 즉시 브라우저 메모리에서 압축을 시작합니다.</span>
+        </div>
+
+        <div id="fileList" class="file-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      외부 API·서버·CDN 스크립트를 전혀 사용하지 않는 순수 클라이언트 웹 앱입니다. 페이지를 닫으면 모든 메모리 데이터가 즉시 사라집니다.
+    </p>
+  </footer>
+
+  <script src="./vendor/pdf.worker.min.js"></script>
+  <script src="./vendor/pdf.min.js"></script>
+  <script src="./pdf-compressor.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
