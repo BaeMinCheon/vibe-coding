@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>배민천 YouTube 아카이브 | Unreal · Game Dev</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand" id="resetFiltersBrand" aria-label="배민천 유튜브 아카이브 홈">
+        <span class="brand-icon" aria-hidden="true">▶</span>
+        <span class="brand-text">
+          <strong>배민천</strong>
+          <small>YouTube Archive</small>
+        </span>
+      </a>
+
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          type="search"
+          id="searchInput"
+          placeholder="영상 제목, 채널, 키워드 검색... (단축키 /)"
+          autocomplete="off"
+          aria-label="영상 검색"
+        />
+        <button type="button" id="clearSearchBtn" class="icon-btn subtle hidden" title="검색어 지우기" aria-label="검색어 지우기">✕</button>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" id="openAddModalBtn" class="btn btn-secondary" title="유튜브 URL로 영상 직접 추가">
+          <span>＋</span> 영상 추가
+        </button>
+        <button type="button" id="openApiModalBtn" class="btn btn-primary" title="YouTube Data API v3로 최신 영상 불러오기">
+          <span>⚡</span> API 동기화
+        </button>
+        <button type="button" id="themeToggleBtn" class="icon-btn" title="테마 전환" aria-label="다크/라이트 테마 전환">
+          🌙
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero-card" aria-label="채널 요약">
+      <div class="hero-info">
+        <div class="hero-badge-row">
+          <span class="pill pill-accent">게임 프로그래머</span>
+          <span class="pill">Unreal Engine · Unity</span>
+          <span class="pill" id="dataSourcePill">큐레이션 + RSS 기반</span>
+        </div>
+        <h1>유튜브 <span class="highlight">배민천</span> 관련 영상 모음</h1>
+        <p class="hero-desc">
+          게임 프로그래머 배민천 님의 언리얼 엔진(UE5 리타게팅, 리플리케이션), 유니티 개발 기록,
+          콜로소 강의 트레일러 등 관련 유튜브 영상을 한곳에서 탐색하고 바로 시청할 수 있습니다.
+        </p>
+        <div class="hero-links">
+          <a
+            href="https://www.youtube.com/channel/UC7-TxVe54KH2biFc4JkRHJw"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ext-link"
+          >
+            📺 @배민천 유튜브 채널
+          </a>
+          <a
+            href="https://www.youtube.com/results?search_query=%22%EB%B0%B0%EB%AF%BC%EC%B2%9C%22"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ext-link"
+          >
+            🔎 유튜브에서 직접 검색
+          </a>
+          <a
+            href="https://baemincheon.github.io/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="ext-link"
+          >
+            📝 개발 블로그
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-stats" aria-label="통계">
+        <div class="stat-box">
+          <span class="stat-value" id="statTotal">0</span>
+          <span class="stat-label">수집된 영상</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value" id="statFiltered">0</span>
+          <span class="stat-label">표시 중</span>
+        </div>
+        <div class="stat-box">
+          <span class="stat-value" id="statBookmarks">0</span>
+          <span class="stat-label">북마크</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="controls-bar" aria-label="필터 및 정렬">
+      <div class="category-tabs" id="categoryTabs" role="tablist" aria-label="카테고리 필터">
+        <button type="button" class="tab active" data-category="all" role="tab" aria-selected="true">전체</button>
+        <button type="button" class="tab" data-category="unreal" role="tab" aria-selected="false">언리얼 엔진</button>
+        <button type="button" class="tab" data-category="unity" role="tab" aria-selected="false">유니티 (Unity)</button>
+        <button type="button" class="tab" data-category="external" role="tab" aria-selected="false">강의 · 외부</button>
+        <button type="button" class="tab" data-category="other" role="tab" aria-selected="false">자동화 · 기타</button>
+        <button type="button" class="tab" data-category="bookmarked" role="tab" aria-selected="false">★ 북마크</button>
+      </div>
+
+      <div class="sort-wrap">
+        <label for="sortSelect" class="sr-only">정렬 기준</label>
+        <select id="sortSelect" aria-label="정렬 기준">
+          <option value="newest">최신순</option>
+          <option value="views">조회수순</option>
+          <option value="oldest">오래된순</option>
+          <option value="title">제목순</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="videoGrid" class="video-grid" aria-live="polite"></section>
+
+    <section id="emptyState" class="empty-state hidden">
+      <div class="empty-icon">🎬</div>
+      <h2>조건에 맞는 영상이 없습니다</h2>
+      <p>검색어나 카테고리 필터를 초기화하거나 새 유튜브 영상을 추가해 보세요.</p>
+      <button type="button" id="resetEmptyBtn" class="btn btn-primary">필터 초기화</button>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>
+      Pure HTML · CSS · Vanilla JS (No Build Framework) · 영상 재생은 공식 YouTube Embed를 사용합니다.
+    </p>
+  </footer>
+
+  <!-- Video Player Modal -->
+  <div id="playerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-backdrop" data-close="playerModal"></div>
+    <div class="modal-dialog modal-player">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="pill pill-accent" id="modalCategory">카테고리</span>
+          <h2 id="modalTitle">영상 제목</h2>
+        </div>
+        <button type="button" class="icon-btn" data-close="playerModal" aria-label="닫기">✕</button>
+      </div>
+
+      <div class="player-aspect">
+        <iframe
+          id="youtubeIframe"
+          title="YouTube video player"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      <div class="player-meta">
+        <div class="player-meta-left">
+          <span id="modalChannel" class="meta-channel">채널명</span>
+          <span class="dot">·</span>
+          <span id="modalDate">날짜</span>
+          <span class="dot">·</span>
+          <span id="modalViews">조회수</span>
+        </div>
+        <div class="player-meta-actions">
+          <button type="button" id="modalPrevBtn" class="btn btn-secondary btn-sm" title="이전 영상 (←)">◀ 이전</button>
+          <button type="button" id="modalNextBtn" class="btn btn-secondary btn-sm" title="다음 영상 (→)">다음 ▶</button>
+          <button type="button" id="modalBookmarkBtn" class="btn btn-secondary btn-sm">☆ 북마크</button>
+          <button type="button" id="modalCopyBtn" class="btn btn-secondary btn-sm">🔗 링크 복사</button>
+          <a id="modalYoutubeLink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">YouTube 열기 ↗</a>
+        </div>
+      </div>
+
+      <div class="player-description" id="modalDescription"></div>
+    </div>
+  </div>
+
+  <!-- Add Video Modal -->
+  <div id="addModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="addModalTitle">
+    <div class="modal-backdrop" data-close="addModal"></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="addModalTitle">유튜브 영상 직접 추가</h2>
+        <button type="button" class="icon-btn" data-close="addModal" aria-label="닫기">✕</button>
+      </div>
+      <form id="addVideoForm" class="modal-form">
+        <div class="form-group">
+          <label for="addUrlInput">YouTube URL 또는 Video ID *</label>
+          <input
+            type="text"
+            id="addUrlInput"
+            placeholder="예: https://www.youtube.com/watch?v=6NnRf1Bpusg"
+            required
+          />
+          <small class="form-help">URL을 입력하면 가능한 경우 제목과 채널명을 자동으로 불러옵니다.</small>
+        </div>
+        <div class="form-group">
+          <label for="addTitleInput">영상 제목 (선택)</label>
+          <input type="text" id="addTitleInput" placeholder="비워두면 자동 조회 시도" />
+        </div>
+        <div class="form-group">
+          <label for="addChannelInput">채널명 (선택)</label>
+          <input type="text" id="addChannelInput" placeholder="예: 배민천" />
+        </div>
+        <div class="form-group">
+          <label for="addCategorySelect">카테고리</label>
+          <select id="addCategorySelect">
+            <option value="unreal">언리얼 엔진</option>
+            <option value="unity">유니티 (Unity)</option>
+            <option value="external">강의 · 외부</option>
+            <option value="other">자동화 · 기타</option>
+          </select>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="addModal">취소</button>
+          <button type="submit" class="btn btn-primary" id="addSubmitBtn">추가하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- YouTube Data API v3 Sync Modal -->
+  <div id="apiModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <div class="modal-backdrop" data-close="apiModal"></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h2 id="apiModalTitle">YouTube Data API v3 실시간 동기화</h2>
+        <button type="button" class="icon-btn" data-close="apiModal" aria-label="닫기">✕</button>
+      </div>
+      <form id="apiSyncForm" class="modal-form">
+        <p class="modal-note">
+          Google Cloud에서 발급받은 <strong>YouTube Data API v3</strong> 키가 있다면,
+          브라우저에서 직접 최신 <code>배민천</code> 검색 결과와 채널 영상을 추가로 불러올 수 있습니다.
+          키는 현재 브라우저의 <code>localStorage</code>에만 저장됩니다.
+        </p>
+        <div class="form-group">
+          <label for="apiKeyInput">YouTube Data API Key</label>
+          <input type="password" id="apiKeyInput" placeholder="AIzaSy..." autocomplete="off" />
+        </div>
+        <div class="form-group">
+          <label for="apiQueryInput">검색 키워드</label>
+          <input type="text" id="apiQueryInput" value="배민천" required />
+        </div>
+        <div id="apiStatusMsg" class="api-status hidden"></div>
+        <div class="modal-footer">
+          <button type="button" id="clearApiKeyBtn" class="btn btn-secondary">키 삭제</button>
+          <button type="submit" class="btn btn-primary" id="apiSyncSubmitBtn">실시간 불러오기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./data.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
