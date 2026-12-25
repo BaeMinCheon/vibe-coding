@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>URL QR 코드 생성기</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+            <path d="M14 14h3v3h-3zM19 14h2v2h-2zM14 19h2v2h-2zM18 18h3v3h-3z" fill="currentColor" stroke="none" />
+          </svg>
+        </div>
+        <div>
+          <h1>QR 코드 생성기</h1>
+          <p class="subtitle">URL을 입력하면 즉시 고해상도 QR 코드를 만들어 드립니다.</p>
+        </div>
+      </div>
+      <span class="badge-offline">오프라인 · 로컬 실행 지원</span>
+    </header>
+
+    <main class="main-grid">
+      <!-- Left: Input & Customization -->
+      <section class="card controls-card" aria-label="QR 코드 설정">
+        <form id="qr-form" class="input-section" novalidate>
+          <label for="url-input" class="field-label">URL 또는 텍스트 입력</label>
+          <div class="input-row">
+            <div class="input-wrap">
+              <input
+                id="url-input"
+                type="text"
+                placeholder="https://example.com"
+                autocomplete="off"
+                spellcheck="false"
+                value="https://www.google.com"
+              />
+              <button type="button" id="clear-btn" class="icon-btn" title="입력 지우기" aria-label="입력 지우기">
+                ✕
+              </button>
+            </div>
+            <button type="submit" class="btn btn-primary">생성</button>
+          </div>
+
+          <div id="protocol-hint" class="protocol-hint hidden">
+            <span>프로토콜(<code>https://</code>)이 포함되어 있지 않습니다.</span>
+            <button type="button" id="add-https-btn" class="link-btn">https:// 추가하기</button>
+          </div>
+
+          <div id="error-msg" class="error-msg hidden" role="alert"></div>
+
+          <div class="quick-samples">
+            <span class="sample-label">예시:</span>
+            <button type="button" class="chip" data-url="https://www.google.com">Google</button>
+            <button type="button" class="chip" data-url="https://www.naver.com">Naver</button>
+            <button type="button" class="chip" data-url="https://github.com">GitHub</button>
+          </div>
+        </form>
+
+        <hr class="divider" />
+
+        <div class="options-grid">
+          <div class="option-group">
+            <label class="field-label" for="ec-select">오류 복원 수준</label>
+            <select id="ec-select" class="select-input">
+              <option value="L">L (약 7% 복원 · 단순함)</option>
+              <option value="M" selected>M (약 15% 복원 · 권장)</option>
+              <option value="Q">Q (약 25% 복원 · 높음)</option>
+              <option value="H">H (약 30% 복원 · 최고)</option>
+            </select>
+          </div>
+
+          <div class="option-group">
+            <label class="field-label" for="size-select">다운로드 해상도</label>
+            <select id="size-select" class="select-input">
+              <option value="256">256 × 256 px</option>
+              <option value="512" selected>512 × 512 px</option>
+              <option value="1024">1024 × 1024 px</option>
+            </select>
+          </div>
+
+          <div class="option-group">
+            <label class="field-label">모듈 모양</label>
+            <div class="segmented" role="group" aria-label="모듈 모양">
+              <button type="button" class="seg-btn active" data-style="square">사각형</button>
+              <button type="button" class="seg-btn" data-style="rounded">둥근 점</button>
+            </div>
+          </div>
+
+          <div class="option-group">
+            <label class="field-label" for="margin-select">여백 (Quiet Zone)</label>
+            <select id="margin-select" class="select-input">
+              <option value="2">좁게 (2 모듈)</option>
+              <option value="4" selected>표준 (4 모듈)</option>
+              <option value="6">넓게 (6 모듈)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="color-section">
+          <div class="color-pickers">
+            <label class="color-item">
+              <span>전경색</span>
+              <div class="color-input-wrap">
+                <input type="color" id="fg-color" value="#111827" />
+                <span id="fg-hex" class="hex-code">#111827</span>
+              </div>
+            </label>
+            <label class="color-item">
+              <span>배경색</span>
+              <div class="color-input-wrap">
+                <input type="color" id="bg-color" value="#ffffff" />
+                <span id="bg-hex" class="hex-code">#FFFFFF</span>
+              </div>
+            </label>
+          </div>
+
+          <div class="color-presets">
+            <span class="sample-label">테마:</span>
+            <button type="button" class="preset-dot" data-fg="#111827" data-bg="#ffffff" title="클래식 블랙" style="background: linear-gradient(135deg, #111827 50%, #ffffff 50%);"></button>
+            <button type="button" class="preset-dot" data-fg="#312e81" data-bg="#eef2ff" title="인디고" style="background: linear-gradient(135deg, #312e81 50%, #eef2ff 50%);"></button>
+            <button type="button" class="preset-dot" data-fg="#065f46" data-bg="#ecfdf5" title="에메랄드" style="background: linear-gradient(135deg, #065f46 50%, #ecfdf5 50%);"></button>
+            <button type="button" class="preset-dot" data-fg="#9f1239" data-bg="#fff1f2" title="로즈" style="background: linear-gradient(135deg, #9f1239 50%, #fff1f2 50%);"></button>
+            <button type="button" class="preset-dot" data-fg="#f9fafb" data-bg="#0f172a" title="다크 모드" style="background: linear-gradient(135deg, #f9fafb 50%, #0f172a 50%);"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Preview & Download -->
+      <section class="card preview-card" aria-label="QR 코드 미리보기">
+        <div class="preview-header">
+          <h2>미리보기</h2>
+          <span id="qr-meta" class="meta-badge">대기 중</span>
+        </div>
+
+        <div class="canvas-stage" id="canvas-stage">
+          <canvas id="qr-canvas" width="320" height="320" aria-label="생성된 QR 코드"></canvas>
+          <div id="empty-state" class="empty-state hidden">
+            URL을 입력하면 QR 코드가 여기에 표시됩니다.
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button type="button" id="download-png" class="btn btn-primary">
+            PNG 다운로드
+          </button>
+          <button type="button" id="download-svg" class="btn btn-secondary">
+            SVG 다운로드
+          </button>
+          <button type="button" id="copy-img" class="btn btn-outline">
+            이미지 복사
+          </button>
+        </div>
+
+        <div class="history-section">
+          <div class="history-header">
+            <h3>최근 생성 기록</h3>
+            <button type="button" id="clear-history" class="link-btn">전체 삭제</button>
+          </div>
+          <ul id="history-list" class="history-list">
+            <li class="history-empty">아직 기록이 없습니다.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="qr.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
